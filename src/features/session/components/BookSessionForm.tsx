@@ -98,37 +98,38 @@ export default function BookSessionForm({
   const [pendingSession, setPendingSession] =
     useState<Session | null>(null);
 
-  const [bookedSession, setBookedSession] =
-    useState<Session | null>(null);
 
   const [paymentQuote, setPaymentQuote] =
     useState<CreatePaymentOrderResponse | null>(null);
   const [paymentError, setPaymentError] = useState("");
   const [bookingError, setBookingError] = useState("");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const qrExpired = Boolean(
-    paymentQuote?.razorpayQrCodeExpiresAt &&
-      Date.parse(paymentQuote.razorpayQrCodeExpiresAt) <= Date.now()
-  );
+  const qrExpiresAt = paymentQuote?.razorpayQrCodeExpiresAt;
+  const [expiredQrAt, setExpiredQrAt] = useState<string>();
+  const qrExpired = Boolean(qrExpiresAt && expiredQrAt === qrExpiresAt);
+
+  useEffect(() => {
+    if (!qrExpiresAt) return;
+    const remainingTime = Date.parse(qrExpiresAt) - Date.now();
+    const timer = window.setTimeout(() => setExpiredQrAt(qrExpiresAt), Math.max(0, remainingTime));
+    return () => window.clearTimeout(timer);
+  }, [qrExpiresAt]);
+
   const paymentStatus = useQuery({
     queryKey: ["session-payment-status", pendingSession?.id],
     queryFn: () => getSessionPaymentStatusApi(pendingSession!.id),
-    enabled: Boolean(pendingSession && paymentQuote),
+    enabled: (query) => Boolean(pendingSession && paymentQuote) && query.state.data?.status !== "SUCCESS",
     refetchInterval: (query) => query.state.data?.status === "SUCCESS" ? false : 5000,
   });
 
+  const paymentSucceeded = paymentStatus.data?.status === "SUCCESS";
+  const bookedSession = paymentSucceeded ? pendingSession : null;
+
   useEffect(() => {
-    if (paymentStatus.data?.status !== "SUCCESS" || !pendingSession) return;
+    if (!paymentSucceeded) return;
     void queryClient.invalidateQueries({ queryKey: queryKeys.session.me });
     void queryClient.invalidateQueries({ queryKey: queryKeys.session.mentor });
-    setBookedSession({
-      ...pendingSession,
-      status: "CONFIRMED",
-      paymentStatus: "SUCCESS",
-      meetingLink: null,
-    });
-    setPendingSession(null);
-  }, [paymentStatus.data?.status, pendingSession, queryClient]);
+  }, [paymentSucceeded, queryClient]);
 
   const availableDates = useMemo(() => {
     return availability.map((slot) => ({
@@ -311,7 +312,7 @@ export default function BookSessionForm({
             booked and payment has been completed.
           </p>
         </div>
-        {paymentQuote && !qrExpired && (
+        {paymentQuote && (
           <PaymentBreakdown quote={paymentQuote} />
         )}
 
@@ -355,7 +356,7 @@ export default function BookSessionForm({
             <span className="font-medium">
               Status:
             </span>{" "}
-            {bookedSession.status}
+            CONFIRMED
           </p>
         </div>
       </div>

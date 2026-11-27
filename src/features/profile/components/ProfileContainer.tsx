@@ -23,6 +23,7 @@ export default function ProfileContainer() {
     form,
     toRequest,
   } = useProfileForm();
+  const { reset } = form;
 
   const [isEditing, setIsEditing] = useState(false);
 
@@ -31,7 +32,7 @@ export default function ProfileContainer() {
   useEffect(() => {
     if (!profile) return;
 
-    form.reset({
+    reset({
       headline: profile.headline ?? "",
       bio: profile.bio ?? "",
       yearsOfExperience:
@@ -40,12 +41,12 @@ export default function ProfileContainer() {
       linkedInUrl: profile.linkedInUrl ?? "",
       skills: profile.skills,
     });
-  }, [profile]);
+  }, [profile, reset]);
 
   
   const handleEdit = () => {
     if (isEditing && profile) {
-      form.reset({
+      reset({
         headline: profile.headline ?? "",
         bio: profile.bio ?? "",
         yearsOfExperience:

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,10 +11,6 @@ export default function AdminDirectoryPage({ initialView }: { initialView: Direc
   const isAdmin = user?.roles.some((role) => role === "ADMIN" || role === "ROLE_ADMIN") ?? false;
   const [view, setView] = useState<DirectoryView>(initialView);
   const [page, setPage] = useState(0);
-  useEffect(() => {
-    setView(initialView);
-    setPage(0);
-  }, [initialView]);
   const users = useAdminUsers(page, view === "users");
   const sessions = useAdminSessions(page, view === "sessions");
 

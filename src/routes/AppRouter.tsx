@@ -1,35 +1,38 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
-import LandingPage from "../LandingPage";
-import LoginPage from "../features/auth/pages/LoginPage";
-import RegisterPage from "../features/auth/pages/RegisterPage";
-import VerifyEmailPage from "@/features/auth/pages/VerifyEmailPage";
-import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage";
-import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
-import DashboardPage from "../features/dashboard/pages/DashboardPage";
-import MentorListPage from "../features/mentor/pages/MentorListPage";
-import MySessionsPage from "../features/session/pages/MySessionsPage";
-import ProfilePage from "@/features/profile/pages/ProfilePage";
-import SettingsPage from "@/features/settings/pages/SettingsPage";
 import NotFoundPage from "../NotFoundPage";
 import { ProtectedRoute } from "./ProtectedRoute";
 import GuestRoute from "./GuestRoute";
 import DashboardLayout from "@/layouts/DashboardLayout";
 import MentorRouteLayout from "@/layouts/MentorRouteLayout";
-import BecomeMentorPage from "@/features/mentor/pages/BecomeMentorPage";
-import MentorDashboardPage from "@/features/mentor/pages/MentorDashboardPage";
-import MentorDetailPage from "@/features/mentor/pages/MentorDetailPage";
-import MentorSessionsPage from "@/features/session/pages/MentorSessionsPage";
-import AdminReviewsPage from "@/features/review/pages/AdminReviewsPage";
-import NotificationsPage from "@/features/notifications/pages/NotificationsPage";
-import AdminAnalyticsPage from "@/features/dashboard/pages/AdminAnalyticsPage";
-import AdminMentorApplicationsPage from "@/features/admin/pages/AdminMentorApplicationsPage";
-import AdminDirectoryPage from "@/features/admin/pages/AdminDirectoryPage";
 import { APP_ROUTES } from "@/constants/routes";
+
+const LandingPage = lazy(() => import("../LandingPage"));
+const LoginPage = lazy(() => import("@/features/auth/pages/LoginPage"));
+const RegisterPage = lazy(() => import("@/features/auth/pages/RegisterPage"));
+const VerifyEmailPage = lazy(() => import("@/features/auth/pages/VerifyEmailPage"));
+const ForgotPasswordPage = lazy(() => import("@/features/auth/pages/ForgotPasswordPage"));
+const ResetPasswordPage = lazy(() => import("@/features/auth/pages/ResetPasswordPage"));
+const DashboardPage = lazy(() => import("@/features/dashboard/pages/DashboardPage"));
+const MentorListPage = lazy(() => import("@/features/mentor/pages/MentorListPage"));
+const MySessionsPage = lazy(() => import("@/features/session/pages/MySessionsPage"));
+const ProfilePage = lazy(() => import("@/features/profile/pages/ProfilePage"));
+const SettingsPage = lazy(() => import("@/features/settings/pages/SettingsPage"));
+const BecomeMentorPage = lazy(() => import("@/features/mentor/pages/BecomeMentorPage"));
+const MentorDashboardPage = lazy(() => import("@/features/mentor/pages/MentorDashboardPage"));
+const MentorDetailPage = lazy(() => import("@/features/mentor/pages/MentorDetailPage"));
+const MentorSessionsPage = lazy(() => import("@/features/session/pages/MentorSessionsPage"));
+const AdminReviewsPage = lazy(() => import("@/features/review/pages/AdminReviewsPage"));
+const NotificationsPage = lazy(() => import("@/features/notifications/pages/NotificationsPage"));
+const AdminAnalyticsPage = lazy(() => import("@/features/dashboard/pages/AdminAnalyticsPage"));
+const AdminMentorApplicationsPage = lazy(() => import("@/features/admin/pages/AdminMentorApplicationsPage"));
+const AdminDirectoryPage = lazy(() => import("@/features/admin/pages/AdminDirectoryPage"));
 
 export default function AppRouter() {
     return (
         <BrowserRouter>
+          <Suspense fallback={<p className="p-6 text-sm text-slate-400" role="status">Loading page…</p>}>
             <Routes>
 
                 <Route path="/" element={<LandingPage />} />
@@ -111,12 +114,12 @@ export default function AppRouter() {
 
                         <Route
                             path={APP_ROUTES.ADMIN.USERS}
-                            element={<AdminDirectoryPage initialView="users" />}
+                            element={<AdminDirectoryPage key="users" initialView="users" />}
                         />
 
                         <Route
                             path={APP_ROUTES.ADMIN.SESSIONS}
-                            element={<AdminDirectoryPage initialView="sessions" />}
+                            element={<AdminDirectoryPage key="sessions" initialView="sessions" />}
                         />
 
                     </Route>
@@ -135,6 +138,7 @@ export default function AppRouter() {
                 />
 
             </Routes>
+          </Suspense>
         </BrowserRouter>
     );
 }

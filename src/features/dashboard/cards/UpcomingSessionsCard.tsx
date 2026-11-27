@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -6,10 +7,15 @@ import { ArrowRight, CalendarDays, Clock3, Compass } from "lucide-react";
 
 export default function UpcomingSessionsCard() {
   const sessions = useMySessions();
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const upcoming = (sessions.data ?? [])
     .filter((session) =>
       (session.status === "PENDING" || session.status === "CONFIRMED") &&
-      new Date(session.startDateTime).getTime() > Date.now()
+      new Date(session.startDateTime).getTime() > now
     )
     .sort((left, right) => left.startDateTime.localeCompare(right.startDateTime))
     .slice(0, 3);
