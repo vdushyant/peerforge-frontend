@@ -5,6 +5,7 @@ interface RazorpayOptions {
   name: string;
   description?: string;
   order_id: string;
+  retry?: { enabled: boolean };
 
   handler: (response: {
     razorpay_order_id: string;
@@ -58,5 +59,5 @@ interface RazorpayConstructor {
 }
 
 interface Window {
-  Razorpay: RazorpayConstructor;
+  Razorpay?: RazorpayConstructor;
 }

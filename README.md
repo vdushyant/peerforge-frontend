@@ -27,22 +27,12 @@ Prerequisites: Node.js/npm and a running PeerForge backend.
 
 ```bash
 npm install
-```
-
-Set the backend API base URL before starting Vite. The variable must include `/api/v1`:
-
-```powershell
-$env:VITE_API_BASE_URL = "http://localhost:8080/api/v1"
 npm run dev
 ```
 
-For macOS/Linux shells:
+Open the local URL printed by Vite (normally `http://localhost:5173`). Vite forwards `/api/v1` requests to the backend on port 8080. For a different API, set `VITE_API_BASE_URL` in `.env.local` to the full URL including `/api/v1` and restart Vite.
 
-```bash
-VITE_API_BASE_URL=http://localhost:8080/api/v1 npm run dev
-```
-
-Vite displays the local URL (normally `http://localhost:5173`). Create accounts through the UI or use an existing development account.
+If Windows PowerShell blocks `npm.ps1`, use `npm.cmd install` and `npm.cmd run dev`.
 
 ## Build and preview
 
@@ -64,6 +54,6 @@ Set `VITE_API_BASE_URL` to the intended API base URL before building for deploym
 
 ## API and CORS
 
-The API URL is read from `VITE_API_BASE_URL` in `src/config/env.ts`. The backend must allow the exact frontend origin in its CORS configuration. If API Gateway is used, add the same origin to API Gateway CORS as well. The frontend sends bearer access tokens for authenticated API calls and handles refresh-token flow through its auth API/interceptors.
+When `VITE_API_BASE_URL` points to a different origin, the backend must allow the exact frontend origin in its CORS configuration. If API Gateway is used, add the same origin to API Gateway CORS as well. The frontend sends bearer access tokens for authenticated API calls and handles refresh-token flow through its auth API/interceptors.
 
 See the backend repository README for database configuration, API documentation, Postman collection, payment setup, and other service details.

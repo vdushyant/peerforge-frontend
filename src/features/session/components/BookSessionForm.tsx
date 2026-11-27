@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { isAxiosError } from "axios";
 
 import { Button } from "@/components/ui/button";
 
 import type { Availability } from "@/features/mentor/types/mentor";
 import { useCreatePaymentOrder } from "@/features/payment/hooks/useCreatePaymentOrder";
-import { getSessionPaymentStatusApi } from "@/features/payment/api/paymentApi";
+import { getSessionPaymentStatusApi, verifyPaymentApi } from "@/features/payment/api/paymentApi";
+import { loadRazorpayCheckout } from "@/features/payment/lib/razorpayCheckout";
 import { queryKeys } from "@/lib/queryKeys";
 
 import { useBookSession } from "../hooks/useBookSession";
@@ -102,8 +104,11 @@ export default function BookSessionForm({
   const [paymentQuote, setPaymentQuote] =
     useState<CreatePaymentOrderResponse | null>(null);
   const [paymentError, setPaymentError] = useState("");
+  const [bookingError, setBookingError] = useState("");
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const qrExpired = Boolean(
-    paymentQuote && Date.parse(paymentQuote.razorpayQrCodeExpiresAt) <= Date.now()
+    paymentQuote?.razorpayQrCodeExpiresAt &&
+      Date.parse(paymentQuote.razorpayQrCodeExpiresAt) <= Date.now()
   );
   const paymentStatus = useQuery({
     queryKey: ["session-payment-status", pendingSession?.id],
@@ -169,6 +174,54 @@ export default function BookSessionForm({
     }
   };
 
+  const openTestCheckout = async () => {
+    const order = paymentQuote;
+    if (!order?.razorpayOrderId || !order.razorpayKey || checkoutOpen) return;
+
+    setCheckoutOpen(true);
+    setPaymentError("");
+    try {
+      const Razorpay = await loadRazorpayCheckout();
+      const checkout = new Razorpay({
+        key: order.razorpayKey,
+        order_id: order.razorpayOrderId,
+        amount: Math.round(order.amount * 100),
+        currency: order.currency,
+        name: "PeerForge",
+        description: "Test session booking",
+        retry: { enabled: false },
+        handler: async (response) => {
+          try {
+            await verifyPaymentApi({
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature,
+            });
+          } catch {
+            setPaymentError("Checkout returned a payment. Check its status before retrying.");
+          } finally {
+            setCheckoutOpen(false);
+            void paymentStatus.refetch();
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setCheckoutOpen(false);
+            void paymentStatus.refetch();
+          },
+        },
+      });
+      checkout.on("payment.failed", () => {
+        setPaymentError("The test payment failed. You can retry after closing Checkout.");
+        void paymentStatus.refetch();
+      });
+      checkout.open();
+    } catch {
+      setCheckoutOpen(false);
+      setPaymentError("We could not open Razorpay Checkout. Please try again.");
+    }
+  };
+
   const handleBook = async () => {
     if (!selectedSlotId) {
       return;
@@ -215,6 +268,7 @@ export default function BookSessionForm({
     );
 
     try {
+      setBookingError("");
       // 1. Create session
       const session =
         await bookSession.mutateAsync({
@@ -234,13 +288,13 @@ export default function BookSessionForm({
       // 2. Store pending session
       setPendingSession(session);
 
-      // 3. Create the booking's tracked QR payment
+      // 3. Create the booking's payment
       await preparePayment(session);
     } catch (error) {
-      console.error(
-        "Booking failed:",
-        error
-      );
+      const message = isAxiosError<{ message?: string }>(error)
+        ? error.response?.data?.message
+        : undefined;
+      setBookingError(message || "We could not reserve this session. Please try again.");
     }
   };
 
@@ -371,7 +425,7 @@ export default function BookSessionForm({
         )}
         {paymentError && <p className="text-sm text-rose-300" role="alert">{paymentError}</p>}
 
-        {paymentQuote && (
+        {paymentQuote?.razorpayQrCodeImageUrl && paymentQuote.razorpayQrCodeExpiresAt && (
           <div className="grid gap-4 rounded-xl border p-4 sm:grid-cols-[minmax(0,1fr)_180px] sm:items-center">
             <div className="space-y-2">
               <h4 className="font-semibold">Scan to pay with any UPI app</h4>
@@ -384,7 +438,15 @@ export default function BookSessionForm({
           </div>
         )}
         <div className="flex flex-wrap gap-3">
-          {!paymentQuote && <Button onClick={() => preparePayment(pendingSession)} disabled={createPaymentOrder.isPending}>{createPaymentOrder.isPending ? "Preparing QR…" : "Prepare payment QR"}</Button>}
+          {!paymentQuote && <Button onClick={() => preparePayment(pendingSession)} disabled={createPaymentOrder.isPending}>{createPaymentOrder.isPending ? "Preparing payment…" : "Prepare payment"}</Button>}
+          {paymentQuote?.razorpayOrderId && (
+            <Button
+              disabled={checkoutOpen || createPaymentOrder.isPending}
+              onClick={() => paymentStatus.data?.status === "FAILED" ? void preparePayment(pendingSession) : void openTestCheckout()}
+            >
+              {paymentStatus.data?.status === "FAILED" ? "Prepare another test payment" : "Pay with Razorpay (Test Mode)"}
+            </Button>
+          )}
           {paymentQuote && qrExpired && <Button onClick={() => preparePayment(pendingSession)} disabled={createPaymentOrder.isPending}>{createPaymentOrder.isPending ? "Preparing QR…" : "QR expired — generate a new one"}</Button>}
           {paymentQuote && !qrExpired && <Button variant="outline" onClick={() => void paymentStatus.refetch()}>Check payment status</Button>}
         </div>
@@ -410,9 +472,10 @@ export default function BookSessionForm({
           <button
             key={slot.id}
             type="button"
-            onClick={() =>
-              setSelectedSlotId(slot.id)
-            }
+            onClick={() => {
+              setSelectedSlotId(slot.id);
+              setBookingError("");
+            }}
             className={`w-full rounded-lg border p-4 text-left transition ${selectedSlotId === slot.id
               ? "border-primary bg-primary/5"
               : "hover:bg-muted"
@@ -438,6 +501,7 @@ export default function BookSessionForm({
         ))}
       </div>
 
+      {bookingError && <p className="text-sm text-rose-300" role="alert">{bookingError}</p>}
       <Button
         onClick={handleBook}
         disabled={

@@ -128,7 +128,7 @@ export default function MentorDashboardPage() {
           <MetricCard title="Pending booking requests" value={analytics.data?.pendingBookings ?? "—"} />
           <MetricCard title="Upcoming confirmed sessions" value={analytics.data?.upcomingSessions ?? "—"} />
           <MetricCard title="Approved reviews" value={analytics.data?.approvedReviewCount ?? "—"} />
-          <MetricCard title="Average rating" value={analytics.data?.averageRating.toFixed(1) ?? "—"} />
+          <MetricCard title="Average rating" value={analytics.data?.averageRating?.toFixed(1) ?? "—"} />
           <MetricCard
             title="Client payments processed"
             value={analytics.data ? new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(analytics.data.grossSuccessfulPayments) : "—"}

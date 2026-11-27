@@ -7,9 +7,9 @@ export interface CreatePaymentOrderResponse {
   mentorAmount: number;
   clientFee: number;
   currency: string;
-  razorpayQrCodeId: string;
-  razorpayQrCodeImageUrl: string;
-  razorpayQrCodeExpiresAt: string;
+  razorpayQrCodeId: string | null;
+  razorpayQrCodeImageUrl: string | null;
+  razorpayQrCodeExpiresAt: string | null;
 }
 
 export interface VerifyPaymentRequest {

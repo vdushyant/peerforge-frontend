@@ -59,8 +59,12 @@ export default function MentorCard({
 
         <div className="flex items-center gap-1.5 text-sm">
           <Star className="h-4 w-4 fill-amber-300 text-amber-300" />
-          <span className="font-semibold text-white">{mentor.averageRating.toFixed(1)}</span>
-          <span className="text-slate-500">· {mentor.reviewCount} {mentor.reviewCount === 1 ? "review" : "reviews"}</span>
+          <span className="font-semibold text-white">
+            {mentor.averageRating?.toFixed(1) ?? "Not yet rated"}
+          </span>
+          {mentor.averageRating != null && (
+            <span className="text-slate-500">· {mentor.reviewCount} {mentor.reviewCount === 1 ? "review" : "reviews"}</span>
+          )}
         </div>
 
         <Button

@@ -14,7 +14,7 @@ export interface MentorProfile {
   hourlyRate: number;
   approvalStatus: ApprovalStatus;
   sessionsCompleted: number;
-  averageRating: number;
+  averageRating: number | null;
   rejectionReason?: string | null;
 }
 
@@ -53,7 +53,7 @@ export interface MentorCard {
   yearsOfExperience: number;
   skills: string[];
   hourlyRate: number;
-  averageRating: number;
+  averageRating: number | null;
   reviewCount: number;
 }
 
@@ -66,6 +66,6 @@ export interface MentorDetail {
   skills: string[];
   about: string;
   hourlyRate: number;
-  averageRating: number;
+  averageRating: number | null;
   reviewCount: number;
 }

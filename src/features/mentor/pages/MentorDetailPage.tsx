@@ -111,7 +111,9 @@ export default function MentorDetailPage() {
               </p>
 
               <p className="text-muted-foreground">
-                {mentor.averageRating.toFixed(1)} ({mentor.reviewCount} {mentor.reviewCount === 1 ? "review" : "reviews"})
+                {mentor.averageRating == null
+                  ? "Not yet rated"
+                  : `${mentor.averageRating.toFixed(1)} (${mentor.reviewCount} ${mentor.reviewCount === 1 ? "review" : "reviews"})`}
               </p>
             </div>
           </CardContent>
